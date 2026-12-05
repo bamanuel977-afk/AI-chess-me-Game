@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title> Chess- me 3D — Human vs Human &amp; Python Sanctum Edition</title>
+    <meta
+      name="description"
+      content="Interactive 3D Gothic Cathedral Wizard Chess powered by a Python backend with Human vs Human (Both Sides) play, Human vs AI mode, sculpted stone pieces, cinematic melee captures, and stone shatter physics."
+    />
+    <meta
+      property="og:title"
+      content="Wizard Chess — 3D Sanctum Edition (Human vs Human + Python Backend)"
+    />
+    <meta
+      property="og:description"
+      content="Interactive 3D Gothic Cathedral Wizard Chess with Human vs Human (Both Sides) play, optional AI mode, sculpted stone pieces, cinematic melee captures, and stone shatter physics."
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- Loading Overlay Section -->
+    <div id="loading-overlay">
+      <div class="loader-title">Wizard Chess</div>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar" id="loader-bar"></div>
+      </div>
+      <div id="loader-text">
+        Summoning Sanctum Architecture &amp; Sculpted Pieces...
+      </div>
+    </div>
+
+    <!-- 3D Viewport Section -->
+    <div id="canvas-container"></div>
+
+    <!-- Restore UI Trigger (Visible when Menu Bar / HUD is hidden) -->
+    <button
+      type="button"
+      class="hud-btn mobile-only-restore-ui"
+      id="btn-mobile-show-ui"
+      title="Show Menu Bar &amp; HUD Controls"
+    >
+      Show Menu
+    </button>
+
+    <!-- Unified Top Menu Bar (Direct Play Mode Switcher + ALL Original Sections Preserved) -->
+    <header id="hud-top" class="menu-bar" role="banner">
+      <div class="hud-group" id="hud-left">
+        <div class="brand-pill">
+          <span class="brand-title">Wizard Chess</span>
+          <span
+            class="backend-pill"
+            id="backend-status-badge"
+            title="Connected to Python Flask Backend"
+            >Python API</span
+          >
+        </div>
+        <div class="status-pill" id="status-pill">
+          <span class="turn-dot" id="turn-dot"></span>
+          <span id="turn-text">White's Turn (Human)</span>
+          <span class="mode-badge both-sides-badge" id="mode-badge"
+            >Human vs Human (Both Sides)</span
+          >
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="hud-btn mobile-controls-trigger"
+        id="btn-mobile-controls"
+        aria-expanded="false"
+        aria-controls="hud-right"
+      >
+        Menu ☰
+      </button>
+
+      <div
+        class="mobile-sheet-backdrop"
+        id="mobile-sheet-backdrop"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Menu Bar Navigation Container -->
+      <nav
+        class="hud-group menu-bar-nav"
+        id="hud-right"
+        aria-label="Main Menu Bar"
+      >
+        <div
+          class="mobile-sheet-handle-wrap"
+          id="mobile-sheet-handle-wrap"
+          aria-hidden="true"
+        >
+          <div class="mobile-sheet-handle"></div>
+        </div>
+
+        <div class="mobile-sheet-header">
+          <span class="mobile-sheet-title">Menu &amp; Controls</span>
+          <button
+            type="button"
+            class="mobile-sheet-close"
+            id="btn-mobile-sheet-close"
+            aria-label="Close Controls"
+          >
+            Close ✕
+          </button>
+        </div>
+
+        <!-- Direct Nav Play Mode Switcher (Always Visible in Top Menu Bar) -->
+        <div class="mobile-sheet-section-label">Play Mode</div>
+        <div
+          class="nav-mode-switcher"
+          id="nav-mode-switcher"
+          role="group"
+          aria-label="Play Mode"
+        >
+          <button
+            type="button"
+            class="nav-mode-btn active"
+            id="btn-nav-hvh"
+            title="Human vs Human — Play both White &amp; Black sides on the same board"
+          >
+            Human vs Human
+          </button>
+          <button
+            type="button"
+            class="nav-mode-btn"
+            id="btn-nav-ai"
+            title="Human vs AI — Play one side against the Python AI"
+          >
+            Human vs AI
+          </button>
+        </div>
+
+        <div class="hud-divider" aria-hidden="true"></div>
+
+        <!-- Menu Section 1: Game Actions -->
+        <div class="menubar-item" data-menu="game">
+          <button
+            type="button"
+            class="menubar-trigger"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span>Game Actions</span>
+            <span class="menubar-caret">▾</span>
+          </button>
+          <div class="menubar-dropdown" role="menu">
+            <div class="mobile-sheet-section-label">Game Actions</div>
+            <button
+              type="button"
+              class="hud-btn active menu-action-btn"
+              id="btn-both-sides"
+              title="Play Both Sides (Human vs Human — White &amp; Black) without AI auto-moving"
+            >
+              Both Sides (Human vs Human): ON
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-action-btn"
+              id="btn-side-toggle"
+              title="Switch to Human vs AI or flip White / Black side against AI"
+            >
+              Play vs AI (White)
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-action-btn"
+              id="btn-ai-move"
+              title="Let the Python AI make one move for the current turn (White or Black)"
+            >
+              AI Move
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-action-btn"
+              id="btn-reset"
+              title="Start a fresh game on the altar"
+            >
+              New Game
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-divider" aria-hidden="true"></div>
+
+        <!-- Menu Section 2: Camera Views -->
+        <div class="menubar-item" data-menu="camera">
+          <button
+            type="button"
+            class="menubar-trigger"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span>Camera Views</span>
+            <span class="menubar-active-tag" id="active-cam-tag"
+              >Player Cam</span
+            >
+            <span class="menubar-caret">▾</span>
+          </button>
+          <div class="menubar-dropdown" role="menu">
+            <div class="mobile-sheet-section-label">
+              <span>Camera Views</span>
+              <span class="mobile-sheet-section-sub"
+                >Tap active view to flip</span
+              >
+            </div>
+            <button
+              type="button"
+              class="hud-btn active menu-cam-btn"
+              id="btn-cam-player"
+              title="Player Camera (Faces active turn; click again to flip White / Black view)"
+            >
+              Player Cam
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-cam-btn"
+              id="btn-cam-top"
+              title="Overhead Board View (Click again to flip White / Black orientation)"
+            >
+              Overhead
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-cam-btn"
+              id="btn-cam-side"
+              title="Side Profile View (Click again to switch East / West side)"
+            >
+              Side
+            </button>
+            <button
+              type="button"
+              class="hud-btn menu-cam-btn"
+              id="btn-cam-wide"
+              title="Wide Cathedral View (Click again to switch North Rose / South Narthex)"
+            >
+              Cathedral
+            </button>
+            <button
+              type="button"
+              class="hud-btn"
+              id="btn-auto-flip-cam"
+              title="Automatically smoothly rotate the camera to the next human player's side after each move"
+            >
+              Auto-Flip Cam: OFF
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-divider" aria-hidden="true"></div>
+
+        <!-- Menu Section 3: Display & Gestures -->
+        <div class="menubar-item" data-menu="display">
+          <button
+            type="button"
+            class="menubar-trigger"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span>Display &amp; Gestures</span>
+            <span class="menubar-caret">▾</span>
+          </button>
+          <div class="menubar-dropdown menubar-dropdown-right" role="menu">
+            <div class="mobile-sheet-section-label">Display &amp; Gestures</div>
+            <button
+              type="button"
+              class="hud-btn menu-action-btn"
+              id="btn-hide-ui"
+              title="Toggle HUD visibility (Shortcut: H)"
+            >
+              Hide UI [H]
+            </button>
+            <div class="mobile-sheet-hint">
+              <strong>Touch:</strong> Tap Piece to Move &nbsp;•&nbsp; 1-Finger
+              Drag: Orbit &nbsp;•&nbsp; 2-Finger Drag: Pan &nbsp;•&nbsp; Pinch:
+              Zoom
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Bottom HUD Section (Controls Hint + Captured Tray Preserved) -->
+    <div id="hud-bottom">
+      <div class="hint-pill" id="controls-hint">
+        <strong>Controls:</strong> Click White or Black Piece on Its Turn
+        &nbsp;•&nbsp; Left-Drag: Orbit &nbsp;•&nbsp; Right-Drag: Pan
+        &nbsp;•&nbsp; Scroll: Zoom &nbsp;•&nbsp; WASD + R/F: Fly Cam
+        &nbsp;•&nbsp; H: Hide UI
+      </div>
+      <div class="captured-pill" id="captured-tray"></div>
+    </div>
+
+    <!-- Checkmate Proclamation Overlay Section (Preserved) -->
+    <div id="checkmate-overlay" role="status" aria-live="polite">
+      <div class="checkmate-banner">
+        <div class="checkmate-ornament">✦ &nbsp; Sanctum Judgment &nbsp; ✦</div>
+        <div class="checkmate-crown" id="checkmate-crown">♔</div>
+        <div class="checkmate-title" id="checkmate-title">Checkmate</div>
+        <div class="checkmate-rule"></div>
+        <div class="checkmate-subtitle" id="checkmate-subtitle">
+          White Triumphs • The Black King Has Fallen
+        </div>
+        <div class="checkmate-actions">
+          <button type="button" class="checkmate-btn" id="btn-checkmate-replay">
+            Replay King Fall
+          </button>
+          <button
+            type="button"
+            class="checkmate-btn"
+            id="btn-checkmate-newgame"
+          >
+            New Game
+          </button>
+          <button
+            type="button"
+            class="checkmate-btn secondary"
+            id="btn-checkmate-dismiss"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fallback error feedback if browser blocks CDN module loading (e.g., offline) -->
+    <script>
+      window.addEventListener("error", function (ev) {
+        if (ev && ev.message && !window.__wizardChessBooted) {
+          var lt = document.getElementById("loader-text");
+          if (lt)
+            lt.textContent =
+              "Load issue: " +
+              ev.message +
+              " (Check internet for Three.js CDN & WebGL2)";
+        }
+      });
+    </script>
+    <script
+      type="module"
+      src="{{ url_for('static', filename='js/menuBar.js') }}"
+    ></script>
+  </body>
+</html>
